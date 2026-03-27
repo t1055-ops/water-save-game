@@ -3,69 +3,101 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>省水大作戰：手機網頁版</title>
+    <title>小水滴省水大作戰</title>
     <style>
-        :root { --bg-color: #2c3e50; --panel-color: #34495e; }
+        :root { --bg: #2c3e50; --ui: #34495e; }
         body {
-            margin: 0; padding: 0; background-color: var(--bg-color);
+            margin: 0; padding: 0; background: var(--bg);
             display: flex; flex-direction: column; align-items: center;
             font-family: '微軟正黑體', sans-serif; color: white;
             overflow: hidden; touch-action: none;
         }
-        /* 標題與遊戲容器 */
-        .game-container { position: relative; width: 100vw; height: 100vh; display: flex; flex-direction: column; }
+        .game-container { position: relative; width: 100vw; height: 100vh; display: flex; flex-direction: column; max-width: 400px; margin: 0 auto; background: var(--bg);}
+        
         canvas { 
-            background-color: #ecf0f1; display: block;
-            width: 100%; height: 65%; /* 縮小畫布比例，留位置給按鈕 */
-            image-rendering: pixelated;
-        }
-
-        /* 底部控制區域 */
-        .ui-area {
-            flex: 1; background: var(--panel-color); display: flex; flex-direction: column;
-            padding: 10px; box-shadow: 0 -5px 15px rgba(0,0,0,0.3);
+            background: #ecf0f1; display: block;
+            width: 100%; height: 60vh;
+            image-rendering: auto; border-bottom: 5px solid #2980b9;
         }
         
-        /* 虛擬搖桿 */
-        .controls { display: flex; justify-content: space-around; gap: 15px; flex: 2; margin-bottom: 5px; }
+        .ui-area {
+            flex: 1; background: var(--ui); display: flex; flex-direction: column;
+            padding: 10px 20px; box-sizing: border-box; width: 100%;
+        }
+        
+        .menu { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .controls { display: flex; gap: 20px; flex: 1; }
         .btn {
-            flex: 1; background: #5d6d7e; border-radius: 15px; border: 2px solid #bdc3c7;
+            flex: 1; background: #5d6d7e; border-radius: 20px; border: 2px solid #fff;
             display: flex; align-items: center; justify-content: center;
-            font-size: 40px; color: white; transition: 0.1s;
+            font-size: 45px; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent;
         }
         .btn:active { background: #3498db; transform: scale(0.95); }
+        .action-btn { 
+            background: #2ecc71; padding: 8px 15px; border-radius: 8px; 
+            border: none; color: white; font-weight: bold; cursor: pointer; font-size: 14px;
+        }
 
-        /* 功能選單 */
-        .menu { display: flex; justify-content: space-between; align-items: center; flex: 1; font-size: 14px; }
-        .start-btn { background: #2ecc71; padding: 10px 20px; border-radius: 8px; border: none; color: white; font-weight: bold; }
-
-        /* 彈窗 */
+        /* 彈窗共用設定 */
         .overlay {
-            position: absolute; top: 0; left: 0; width: 100%; height: 65%;
-            background: rgba(0,0,0,0.8); display: none; flex-direction: column;
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85); display: flex; flex-direction: column;
             align-items: center; justify-content: center; z-index: 100;
         }
+
+        /* 規則說明框的樣式 */
+        .rules-box {
+            background: #34495e; border: 3px solid #3498db; border-radius: 15px;
+            padding: 20px; width: 80%; max-width: 320px; box-shadow: 0 10px 20px rgba(0,0,0,0.5);
+            text-align: left;
+        }
+        .rules-box h2 { color: #3498db; text-align: center; margin-top: 0; margin-bottom: 15px; }
+        .rules-box p { font-size: 15px; line-height: 1.6; margin: 8px 0; }
+        .start-btn-large {
+            background: #3498db; padding: 12px 30px; border-radius: 25px; border: none; 
+            color: white; font-weight: bold; font-size: 18px; cursor: pointer; width: 100%; margin-top: 15px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3); transition: 0.2s;
+        }
+        .start-btn-large:active { transform: scale(0.95); background: #2980b9; }
+
     </style>
 </head>
 <body>
 
 <div class="game-container">
-    <canvas id="gameCanvas"></canvas>
     
-    <div id="msgOverlay" class="overlay">
-        <h2 id="msgTitle" style="color:#f1c40f; text-align:center;"></h2>
-        <button class="start-btn" onclick="resumeGame()">繼續</button>
+    <div id="startOverlay" class="overlay">
+        <div class="rules-box">
+            <h2>💧 省水大作戰 💧</h2>
+            <p><b>【遊戲目標】</b><br>控制小水滴往下跳，撐得越久，省下的水越多！</p>
+            <p><b>【踏板說明】</b></p>
+            <p>🟢 <b>綠色 (省水)</b>：安全，可稍微恢復水分。</p>
+            <p>🟡 <b>黃色 (浪費)</b>：不穩固！踩太久會碎裂。</p>
+            <p>🔴 <b>紅色 (漏水)</b>：危險！踩在上面會快速流失水分。</p>
+            <p style="font-size: 13px; color: #bdc3c7; text-align: center; margin-top: 15px;">⚠️ 避開頂部尖刺，不要掉進深淵喔！</p>
+            
+            <div style="text-align: center; margin-top: 15px; font-size: 14px;">
+                難度: 
+                <label><input type="radio" name="diff" value="0.65" checked> 輕鬆</label>
+                <label style="margin-left: 10px;"><input type="radio" name="diff" value="0.9"> 挑戰</label>
+            </div>
+
+            <button class="start-btn-large" onclick="startGame()">開始遊戲</button>
+        </div>
     </div>
+
+    <div id="msgOverlay" class="overlay" style="display: none; height: 60vh;">
+        <h2 id="msgTitle" style="color:#f1c40f; text-align:center; padding:20px;"></h2>
+        <button class="action-btn" onclick="resumeGame()" style="font-size: 18px; padding: 10px 20px;">繼續挑戰</button>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
 
     <div class="ui-area">
         <div class="menu">
-            <div>
-                速度: <label><input type="radio" name="diff" value="0.6" checked> 🐢</label>
-                <label><input type="radio" name="diff" value="1.1"> 🐇</label>
-            </div>
-            <button id="mainBtn" class="start-btn" onclick="togglePause()">開始遊戲</button>
+            <span style="font-size: 14px; color: #bdc3c7;">滑動/點擊下方按鈕移動</span>
+            <button id="mainBtn" class="action-btn" onclick="togglePause()" disabled style="opacity: 0.5;">暫停</button>
         </div>
-        
         <div class="controls">
             <div id="lBtn" class="btn">⬅️</div>
             <div id="rBtn" class="btn">➡️</div>
@@ -76,131 +108,185 @@
 <script>
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
-// 自動校正解析度
 canvas.width = 400; canvas.height = 600;
 
 let isGameOver = false, gameStarted = false, isPaused = false;
-let score = 0, frameCount = 0, baseSpeed = 0.6, gameSpeed = baseSpeed;
-let reached30 = false, reached60 = false, reached90 = false;
-
-const player = { x: 180, y: 50, w: 30, h: 30, dy: 0, speed: 6, gravity: 0.3, hp: 100 };
+let score = 0, frameCount = 0, baseSpeed = 0.65, gameSpeed = baseSpeed, lastTimestamp = 0;
+const player = { x: 185, y: 150, w: 30, h: 40, dy: 0, speed: 6, gravity: 0.35, hp: 100 };
 let platforms = [];
-const SAVING = ["盆裝洗菜", "抹皂關水", "縮短淋浴", "滿載洗衣", "節水龍頭"];
-const WASTE = ["馬桶漏水", "淋浴過久", "流水解凍"];
-
+const SAVING = ["洗米水澆花", "抹皂關水", "換省水標章", "縮短淋浴", "除濕機水拖地"];
+const WASTE = ["馬桶漏水", "流水解凍", "開著水刷牙"];
 let keys = { left: false, right: false };
 
-// 綁定觸控
+// 綁定控制
+window.addEventListener('keydown', (e) => { if(e.key === "ArrowLeft") keys.left = true; if(e.key === "ArrowRight") keys.right = true; });
+window.addEventListener('keyup', (e) => { if(e.key === "ArrowLeft") keys.left = false; if(e.key === "ArrowRight") keys.right = false; });
+
 const bind = (id, k) => {
     const el = document.getElementById(id);
-    el.ontouchstart = (e) => { e.preventDefault(); keys[k] = true; };
-    el.ontouchend = (e) => { e.preventDefault(); keys[k] = false; };
-    el.onmousedown = () => keys[k] = true;
-    el.onmouseup = () => keys[k] = false;
+    const start = (e) => { e.preventDefault(); keys[k] = true; };
+    const end = (e) => { e.preventDefault(); keys[k] = false; };
+    el.addEventListener('touchstart', start, {passive: false}); el.addEventListener('touchend', end, {passive: false});
+    el.addEventListener('mousedown', start); el.addEventListener('mouseup', end);
 };
 bind('lBtn', 'left'); bind('rBtn', 'right');
 
-function togglePause() {
-    if (!gameStarted || isGameOver) { init(); return; }
-    isPaused = !isPaused;
-    document.getElementById('mainBtn').innerText = isPaused ? "恢復" : "暫停";
+// 遊戲流程控制
+function startGame() {
+    document.getElementById('startOverlay').style.display = 'none';
+    const d = document.querySelector('input[name="diff"]:checked');
+    baseSpeed = parseFloat(d.value);
+    
+    document.getElementById('mainBtn').disabled = false;
+    document.getElementById('mainBtn').style.opacity = 1;
+    document.getElementById('mainBtn').innerText = "暫停";
+    
+    init();
 }
 
-function resumeGame() {
-    isPaused = false;
-    document.getElementById('msgOverlay').style.display = 'none';
-    document.getElementById('mainBtn').innerText = "暫停";
+function togglePause() {
+    if (!gameStarted) return;
+    if (isGameOver) { init(); return; }
+    isPaused = !isPaused;
+    document.getElementById('mainBtn').innerText = isPaused ? "恢復" : "暫停";
+    if (!isPaused) {
+        lastTimestamp = performance.now();
+        requestAnimationFrame(gameLoop);
+    }
+}
+
+function resumeGame() { 
+    isPaused = false; 
+    document.getElementById('msgOverlay').style.display = 'none'; 
+    lastTimestamp = performance.now();
+    requestAnimationFrame(gameLoop);
 }
 
 function init() {
-    const diffs = document.getElementsByName('diff');
-    for(let d of diffs) if(d.checked) baseSpeed = parseFloat(d.value);
-    
-    player.x = 180; player.y = 50; player.dy = 0; player.hp = 100;
+    player.x = 185; player.y = 150; player.dy = 0; player.hp = 100;
     platforms = []; score = 0; frameCount = 0; gameSpeed = baseSpeed;
     isGameOver = false; isPaused = false; gameStarted = true;
-    reached30 = reached60 = reached90 = false;
     document.getElementById('msgOverlay').style.display = 'none';
-    document.getElementById('mainBtn').innerText = "暫停";
-    for(let i=0; i<6; i++) createPlat(100 + i * 110);
-    loop();
+    
+    platforms.push({ x: 100, y: 195, w: 200, h: 22, type: { c: '#2ecc71', e: 'h' }, txt: "🌟 準備好了嗎？", touch: 0 });
+    for(let i=1; i<6; i++) createPlat(195 + i * 110);
+    
+    lastTimestamp = performance.now();
+    requestAnimationFrame(gameLoop);
 }
 
 function createPlat(y) {
     const x = Math.random() * (canvas.width - 100);
     const r = Math.random();
-    let t = { c: '#2ecc71', e: 'h' }, txt = SAVING[Math.floor(Math.random()*SAVING.length)];
-    if(r > 0.85) { t = { c: '#e74c3c', e: 'd' }; txt = "漏水龍頭"; }
-    else if(r > 0.7) { t = { c: '#f1c40f', e: 'b' }; txt = WASTE[Math.floor(Math.random()*WASTE.length)]; }
-    platforms.push({ x, y, w: 100, h: 20, t, txt, touch: 0 });
+    let type = { c: '#2ecc71', e: 'h' }, txt = SAVING[Math.floor(Math.random()*SAVING.length)];
+    if(r > 0.88) { type = { c: '#e74c3c', e: 'd' }; txt = "漏水龍頭"; }
+    else if(r > 0.72) { type = { c: '#f1c40f', e: 'b' }; txt = WASTE[Math.floor(Math.random()*WASTE.length)]; }
+    platforms.push({ x, y, w: 100, h: 22, type, txt, touch: 0 });
 }
 
-function update() {
+function update(ratio) {
     if (isGameOver || !gameStarted || isPaused) return;
     frameCount++;
-    if (frameCount % 1500 === 0) gameSpeed += 0.05; // 速度提升極慢
+    if (frameCount % 1200 === 0) gameSpeed += 0.03;
     if (frameCount % 60 === 0) {
         score++;
-        if ((score==30 && !reached30) || (score==60 && !reached60)) {
-            reached30 = score==30; reached60 = score==60;
+        if (score === 30 || score === 60) {
             isPaused = true;
             document.getElementById('msgOverlay').style.display = 'flex';
-            document.getElementById('msgTitle').innerHTML = `恭喜達成 ${score}L！<br>你是省水小達人`;
+            document.getElementById('msgTitle').innerHTML = `🎉 達成 ${score}L！<br>省水意識提升中！`;
         }
     }
-
-    if (keys.left) player.x -= player.speed;
-    if (keys.right) player.x += player.speed;
+    if (keys.left) player.x -= player.speed * ratio;
+    if (keys.right) player.x += player.speed * ratio;
     player.x = Math.max(0, Math.min(canvas.width - player.w, player.x));
-    player.dy += player.gravity; player.y += player.dy;
+    player.dy += player.gravity * ratio;
+    player.y += player.dy * ratio;
     
-    if (player.y <= 10) { player.hp -= 2; player.y = 10; player.dy = 1; }
+    if (player.y <= 15) { if(score > 1) player.hp -= 1.5 * ratio; player.y = 15; player.dy = 1; }
 
     platforms.forEach((p, i) => {
-        p.y -= gameSpeed;
+        p.y -= gameSpeed * ratio;
         if (player.dy >= 0 && player.x + player.w > p.x && player.x < p.x + p.w && 
-            player.y + player.h >= p.y && player.y + player.h <= p.y + 15) {
+            player.y + player.h >= p.y && player.y + player.h <= p.y + 20) {
             player.y = p.y - player.h; player.dy = 0;
-            if (p.t.e === 'h' && player.hp < 100) player.hp += 0.1;
-            if (p.t.e === 'd') player.hp -= 0.8;
-            if (p.t.e === 'b') { p.touch++; if(p.touch > 40) platforms.splice(i, 1); }
+            if (p.type.e === 'h' && player.hp < 100) player.hp += 0.15 * ratio;
+            if (p.type.e === 'd') player.hp -= 1.0 * ratio;
+            if (p.type.e === 'b') { p.touch += ratio; if(p.touch > 35) platforms.splice(i, 1); }
         }
     });
-
-    if (platforms[0].y < -20) {
+    if (platforms[0].y < -30) {
         platforms.shift();
         createPlat(platforms[platforms.length-1].y + 110);
     }
-    if (player.y > canvas.height || player.hp <= 0) { isGameOver = true; document.getElementById('mainBtn').innerText = "再試一次"; }
+    if (player.y > canvas.height || player.hp <= 0) { 
+        isGameOver = true; 
+        document.getElementById('mainBtn').innerText = "再挑戰"; 
+    }
 }
 
 function draw() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    // 頂部尖刺
-    ctx.fillStyle = '#7f8c8d';
-    for(let i=0; i<canvas.width; i+=20) { ctx.beginPath(); ctx.moveTo(i,0); ctx.lineTo(i+10,15); ctx.lineTo(i+20,0); ctx.fill(); }
+    // 繪製背景提示
+    if (!gameStarted) {
+        ctx.fillStyle = '#bdc3c7'; ctx.font = '20px Arial'; ctx.textAlign = 'center';
+        ctx.fillText("請點擊上方按鈕開始", canvas.width/2, canvas.height/2);
+        return; // 還沒開始就不畫其他東西
+    }
 
+    ctx.fillStyle = '#95a5a6';
+    for(let i=0; i<canvas.width; i+=20) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i+10, 15); ctx.lineTo(i+20, 0); ctx.fill(); }
+    
     platforms.forEach(p => {
-        ctx.fillStyle = p.t.c;
-        let w = p.w; if(p.t.e === 'b' && p.touch > 0) w *= (1 - p.touch/40);
-        ctx.fillRect(p.x + (p.w-w)/2, p.y, w, p.h);
-        ctx.fillStyle = 'white'; ctx.font = 'bold 14px 微軟正黑體'; ctx.textAlign = 'center';
-        ctx.fillText(p.txt, p.x + p.w/2, p.y + 15);
+        ctx.fillStyle = p.type.c;
+        let visualW = p.w; if(p.type.e === 'b' && p.touch > 0) visualW *= (1 - p.touch/35);
+        ctx.fillRect(p.x + (p.w - visualW)/2, p.y, visualW, p.h);
+        ctx.fillStyle = 'white'; ctx.font = 'bold 14px "Arial"'; ctx.textAlign = 'center';
+        ctx.fillText(p.txt, p.x + p.w/2, p.y + 16);
     });
 
-    ctx.fillStyle = '#34495e'; ctx.fillRect(player.x, player.y, player.w, player.h);
-    // UI
-    ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(0, canvas.height-30, canvas.width, 30);
-    ctx.fillStyle = '#f1c40f'; ctx.font = '16px Arial'; ctx.fillText(`Score: ${score}L`, 40, canvas.height-10);
-    ctx.fillStyle = player.hp > 30 ? '#2ecc71' : '#e74c3c'; ctx.fillRect(canvas.width-110, canvas.height-22, player.hp, 12);
+    const dropCenterX = player.x + player.w/2, dropCenterY = player.y + player.h/2;
+    ctx.fillStyle = '#3498db';
+    ctx.beginPath();
+    ctx.moveTo(dropCenterX, player.y);
+    ctx.bezierCurveTo(player.x + player.w, player.y + player.h * 0.4, player.x + player.w, player.y + player.h, dropCenterX, player.y + player.h);
+    ctx.bezierCurveTo(player.x, player.y + player.h, player.x, player.y + player.h * 0.4, dropCenterX, player.y);
+    ctx.fill();
+    
+    ctx.fillStyle = 'white'; ctx.beginPath();
+    ctx.arc(dropCenterX - 6, dropCenterY + 5, 4, 0, Math.PI * 2); ctx.arc(dropCenterX + 6, dropCenterY + 5, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'black'; ctx.beginPath();
+    ctx.arc(dropCenterX - 6, dropCenterY + 6, 2, 0, Math.PI * 2); ctx.arc(dropCenterX + 6, dropCenterY + 6, 2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.4)'; ctx.beginPath();
+    ctx.ellipse(dropCenterX - 5, dropCenterY - 10, 4, 8, -Math.PI/6, 0, Math.PI * 2);
+    ctx.fill();
+    
+    ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fillRect(0, canvas.height-35, canvas.width, 35);
+    ctx.fillStyle = '#f1c40f'; ctx.font = 'bold 18px Arial'; ctx.textAlign = 'left';
+    ctx.fillText(`💧 ${score} L`, 15, canvas.height-12);
+    let hpW = Math.max(0, player.hp);
+    ctx.fillStyle = hpW > 30 ? '#2ecc71' : '#e74c3c'; ctx.fillRect(canvas.width-115, canvas.height-25, hpW, 15);
     
     if (isGameOver) {
-        ctx.fillStyle = 'rgba(0,0,0,0.8)'; ctx.fillRect(0,0,canvas.width,canvas.height);
-        ctx.fillStyle = 'white'; ctx.font = '30px Arial'; ctx.fillText("GAME OVER", 200, 300);
+        ctx.fillStyle = 'rgba(0,0,0,0.85)'; ctx.fillRect(0,0,canvas.width,canvas.height);
+        ctx.fillStyle = '#e74c3c'; ctx.font = 'bold 32px Arial'; ctx.textAlign = 'center';
+        ctx.fillText("Game Over!", 200, 250);
+        ctx.fillStyle = 'white'; ctx.fillText(`你守護了 ${score} 公升的水`, 200, 310);
     }
 }
 
-function loop() { update(); draw(); requestAnimationFrame(loop); }
+function gameLoop(timestamp) {
+    if (isPaused) return; // 暫停時不執行 loop
+    let dt = timestamp - lastTimestamp;
+    lastTimestamp = timestamp;
+    if (dt > 100) dt = 16.67;
+    update(dt / 16.67);
+    draw();
+    if (!isGameOver) requestAnimationFrame(gameLoop);
+}
+
+// 初始只畫一次背景，等待玩家按開始
 draw();
 </script>
 </body>
